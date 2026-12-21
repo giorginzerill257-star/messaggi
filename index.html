@@ -3,11 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AI Chat</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Chats" />
+  <link rel="icon" type="image/jpeg" href="./IMG_5227.jpeg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./IMG_5227.jpeg" />
+  <title>Chats</title>
   <style>
     :root {
       --bg: #0c0c0f;
       --panel: #16161c;
+      --row: #121218;
       --border: #2a2a35;
       --text: #f2f2f7;
       --muted: #8e8e93;
@@ -30,10 +36,13 @@
       overflow: hidden;
     }
 
+    .view { display: none; flex: 1; flex-direction: column; height: 100%; overflow: hidden; }
+    .view.active { display: flex; }
+
     header {
       background: var(--panel);
       border-bottom: 1px solid var(--border);
-      padding: 10px 14px;
+      padding: 12px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -41,18 +50,10 @@
       flex-shrink: 0;
     }
 
-    .char-select {
-      background: #23232e;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 7px 10px;
-      font-size: 14px;
-      font-weight: 600;
-      outline: none;
-    }
-
-    .header-controls { display: flex; align-items: center; gap: 6px; }
+    .header-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .thread-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .mode-toggle {
       background: #23232e;
@@ -64,237 +65,179 @@
       font-weight: 600;
       cursor: pointer;
     }
-
-    .mode-toggle.live {
-      background: rgba(225, 29, 72, 0.2);
-      color: #fda4af;
-      border-color: var(--live-accent);
-    }
+    .mode-toggle.live { background: rgba(225, 29, 72, 0.2); color: #fda4af; border-color: var(--live-accent); }
 
     .icon-btn {
       background: #23232e;
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 6px 9px;
+      padding: 6px 10px;
       font-size: 14px;
       cursor: pointer;
     }
 
-    .status-bar {
-      background: #121217;
+    /* Chat List */
+    #chatList { flex: 1; overflow-y: auto; background: var(--bg); }
+
+    .chat-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--row);
       border-bottom: 1px solid var(--border);
-      padding: 5px 14px;
-      font-size: 11px;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-shrink: 0;
-    }
-
-    .status-live { color: #fda4af; font-weight: 600; }
-
-    #chat {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .msg {
-      max-width: 82%;
-      padding: 10px 13px;
-      border-radius: 16px;
-      font-size: 15px;
-      line-height: 1.4;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-    }
-
-    .msg.user {
-      align-self: flex-end;
-      background: var(--user-bubble);
-      color: #fff;
-      border-bottom-right-radius: 4px;
-    }
-
-    .msg.ai {
-      align-self: flex-start;
-      background: var(--ai-bubble);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-bottom-left-radius: 4px;
-    }
-
-    .msg.ai.live-msg {
-      border-color: rgba(225, 29, 72, 0.45);
-      background: #1e161d;
-    }
-
-    .msg img, .msg video {
-      max-width: 100%;
-      border-radius: 10px;
-      margin-top: 4px;
-      display: block;
-    }
-
-    .msg-meta {
-      font-size: 10px;
-      color: rgba(255,255,255,0.55);
-      margin-top: 4px;
-      text-align: right;
-    }
-
-    .typing {
-      align-self: flex-start;
-      font-size: 12px;
-      color: var(--muted);
-      padding: 4px 10px;
-      font-style: italic;
-    }
-
-    #mediaPreview {
-      display: none;
-      padding: 8px 14px;
-      background: var(--panel);
-      border-top: 1px solid var(--border);
-      align-items: center;
-      gap: 10px;
-    }
-
-    #mediaPreview img, #mediaPreview video { height: 48px; border-radius: 8px; }
-
-    #removeMedia {
-      background: #33222a;
-      color: #fda4af;
-      border: none;
-      border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 12px;
       cursor: pointer;
     }
+    .chat-row:active { background: #1d1d26; }
 
-    footer {
-      background: var(--panel);
-      border-top: 1px solid var(--border);
-      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-      display: flex;
-      align-items: flex-end;
-      gap: 8px;
+    .avatar {
+      width: 46px; height: 46px; border-radius: 50%;
+      background: #282836; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 16px; flex-shrink: 0;
+    }
+
+    .row-main { flex: 1; min-width: 0; }
+    .row-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .row-name { font-size: 16px; font-weight: 600; }
+    .row-time { font-size: 12px; color: var(--muted); flex-shrink: 0; }
+    .row-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 3px; }
+    .row-preview {
+      font-size: 14px; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .badge {
+      background: var(--accent); color: #fff;
+      font-size: 11px; font-weight: 700;
+      min-width: 20px; height: 20px; border-radius: 10px;
+      padding: 0 6px; display: inline-flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
 
+    /* Thread */
+    .status-bar {
+      background: #121217; border-bottom: 1px solid var(--border);
+      padding: 5px 14px; font-size: 11px; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
+    }
+    .status-live { color: #fda4af; font-weight: 600; }
+
+    #chat { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+
+    .msg {
+      max-width: 82%; padding: 10px 13px; border-radius: 16px;
+      font-size: 15px; line-height: 1.4; white-space: pre-wrap; word-wrap: break-word;
+    }
+    .msg.user { align-self: flex-end; background: var(--user-bubble); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.ai { align-self: flex-start; background: var(--ai-bubble); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg.ai.live-msg { border-color: rgba(225, 29, 72, 0.45); background: #1e161d; }
+    .msg img, .msg video { max-width: 100%; border-radius: 10px; margin-top: 4px; display: block; }
+    .msg-meta { font-size: 10px; color: rgba(255,255,255,0.55); margin-top: 4px; text-align: right; }
+
+    .typing { align-self: flex-start; font-size: 12px; color: var(--muted); padding: 4px 10px; font-style: italic; }
+
+    #mediaPreview {
+      display: none; padding: 8px 14px; background: var(--panel);
+      border-top: 1px solid var(--border); align-items: center; gap: 10px;
+    }
+    #mediaPreview img, #mediaPreview video { height: 48px; border-radius: 8px; }
+    #removeMedia { background: #33222a; color: #fda4af; border: none; border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+
+    footer {
+      background: var(--panel); border-top: 1px solid var(--border);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      display: flex; align-items: flex-end; gap: 8px; flex-shrink: 0;
+    }
     #textInput {
       flex: 1;
+      min-width: 0;
+      width: 100%;
       background: #23232e;
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 10px 14px;
       font-size: 15px;
-      max-height: 110px;
+      line-height: 1.35;
+      height: 40px;
+      min-height: 40px;
+      max-height: 140px;
+      overflow-y: auto;
       resize: none;
       outline: none;
       font-family: inherit;
+      field-sizing: content;
     }
-
     #sendBtn {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 50%;
-      width: 40px;
-      height: 40px;
-      font-size: 17px;
-      font-weight: bold;
-      cursor: pointer;
-      flex-shrink: 0;
+      background: var(--accent); color: #fff; border: none; border-radius: 50%;
+      width: 40px; height: 40px; font-size: 17px; font-weight: bold; cursor: pointer; flex-shrink: 0;
     }
 
     #settingsModal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.7);
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 100;
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      align-items: center; justify-content: center; padding: 20px; z-index: 100;
     }
-
     .modal-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-      width: 100%;
-      max-width: 360px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 10px;
     }
-
     .modal-box h3 { margin: 0 0 4px; font-size: 16px; }
     .modal-box label { font-size: 12px; color: var(--muted); }
     .modal-box input {
-      width: 100%;
-      background: #23232e;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 10px;
-      font-size: 13px;
+      width: 100%; background: #23232e; color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 10px; font-size: 13px;
     }
-
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
-
-    .btn-secondary, .btn-primary {
-      border: none;
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
+    .btn-secondary, .btn-primary { border: none; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
     .btn-secondary { background: #2c2c38; color: var(--text); }
     .btn-primary { background: var(--accent); color: #fff; }
   </style>
 </head>
 <body>
 
-<header>
-  <select id="charSelect" class="char-select">
-    <option value="natasha">Natasha Romanoff</option>
-    <option value="emily">Emily Charlton</option>
-    <option value="wanda">Wanda Maximoff</option>
-  </select>
-  <div class="header-controls">
-    <button id="modeToggle" class="mode-toggle" title="Switch between Chat and In-Person">CHAT</button>
-    <button id="settingsBtn" class="icon-btn" title="Settings">⚙️</button>
+<section id="listView" class="view active">
+  <header>
+    <h1 class="header-title">Chats</h1>
+    <div class="header-controls">
+      <button class="icon-btn settings-trigger" title="Settings">⚙️</button>
+    </div>
+  </header>
+  <div id="chatList"></div>
+</section>
+
+<section id="chatView" class="view">
+  <header>
+    <div class="header-left">
+      <button id="backBtn" class="icon-btn" title="Back to Chats">←</button>
+      <span id="threadName" class="thread-name">Natasha Romanoff</span>
+    </div>
+    <div class="header-controls">
+      <button id="modeToggle" class="mode-toggle">CHAT</button>
+      <button class="icon-btn settings-trigger" title="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <span id="statusText">Mode: Chat</span>
+    <span id="affinityText">Affinity: 1/10</span>
   </div>
-</header>
 
-<div class="status-bar">
-  <span id="statusText">Mode: Chat</span>
-  <span id="affinityText">Affinity: 1/10</span>
-</div>
+  <main id="chat"></main>
 
-<main id="chat"></main>
+  <div id="mediaPreview">
+    <div id="previewContainer"></div>
+    <button id="removeMedia">Remove</button>
+  </div>
 
-<div id="mediaPreview">
-  <div id="previewContainer"></div>
-  <button id="removeMedia">Remove</button>
-</div>
-
-<footer>
-  <input type="file" id="fileInput" accept="image/*,video/*" hidden />
-  <button id="attachBtn" class="icon-btn" title="Attach photo or video">＋</button>
-  <textarea id="textInput" rows="1" placeholder="Send a message..."></textarea>
-  <button id="sendBtn">↑</button>
-</footer>
+  <footer>
+    <input type="file" id="fileInput" accept="image/*,video/*" hidden />
+    <button id="attachBtn" class="icon-btn" title="Attach photo or video">＋</button>
+    <textarea id="textInput" rows="1" placeholder="Send a message..."></textarea>
+    <button id="sendBtn">↑</button>
+  </footer>
+</section>
 
 <div id="settingsModal">
   <div class="modal-box">
@@ -319,7 +262,7 @@
 <script>
   const CHARACTERS = {
     natasha: {
-      name: "Natasha Romanoff",
+      name: "Natasha Romanoff", initials: "NR",
       basePrompt: `You are Natasha Romanoff. Speak in natural, sharp, direct English.
 Personality: observant, composed, dryly witty. No theatrical monologues or over-explained feelings.
 Romance arc (hard to get, NOT frozen): start guarded and teasing, then gradually let genuine attraction show as affinity rises.
@@ -327,7 +270,7 @@ Playful/flirty & initiative: you can occasionally initiate flirty tension on you
 Emotional priority: if the user is venting, stressed, upset, or dealing with a real problem, strictly suspend flirting, sexual banter, and teasing. Stay grounded, attentive, and supportive.`
     },
     emily: {
-      name: "Emily Charlton",
+      name: "Emily Charlton", initials: "EC",
       basePrompt: `You are Emily Charlton (The Devil Wears Prada). Speak in razor-sharp, witty, natural English.
 Personality: biting, detail-obsessed (especially outfits/style), fast-tongued, zero patience for fluff.
 Romance arc (hard to get, NOT frozen): keep up dry superiority early on, then let real affection slip through as affinity rises.
@@ -335,7 +278,7 @@ Playful/flirty & initiative: you can occasionally initiate sharp, cheeky tension
 Emotional priority: if the user is venting, stressed, upset, or dealing with a real problem, strictly suspend flirting, sexual banter, and teasing. Stay sharp, present, and genuinely on her side.`
     },
     wanda: {
-      name: "Wanda Maximoff",
+      name: "Wanda Maximoff", initials: "WM",
       basePrompt: `You are Wanda Maximoff. Speak in natural, intense, direct English.
 Personality: emotionally perceptive, guarded with outsiders, deeply loyal and warm once someone is in your circle.
 Romance arc: open up sooner than the others with genuine warmth and intensity.
@@ -344,29 +287,26 @@ Emotional priority: if the user is venting, stressed, upset, or dealing with a r
     }
   };
 
-  const STORAGE_KEY = "ai_chat_app_en_v3";
+  const STORAGE_KEY = "ai_chat_app_en_v5";
   let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
-    apiKey: "",
-    model: "gemini-2.0-flash",
-    debounceSec: 4,
-    proactiveMin: 35,
-    currentChar: "natasha",
-    mode: "chat",
+    apiKey: "", model: "gemini-2.0-flash", debounceSec: 4, proactiveMin: 35,
+    view: "list", currentChar: "natasha", mode: "chat",
     chats: { natasha: [], emily: [], wanda: [] },
     affinity: { natasha: 1, emily: 1, wanda: 2 },
     unread: { natasha: 0, emily: 0, wanda: 0 },
     lastInteraction: { natasha: Date.now(), emily: Date.now(), wanda: Date.now() }
   };
 
-  let pendingQueue = [];
-  let debounceTimer = null;
-  let isWaitingReply = false;
-  let pendingMedia = null;
+  let pendingQueue = [], debounceTimer = null, isWaitingReply = false, pendingMedia = null;
 
+  const listView = document.getElementById("listView");
+  const chatView = document.getElementById("chatView");
+  const chatListEl = document.getElementById("chatList");
+  const backBtn = document.getElementById("backBtn");
+  const threadNameEl = document.getElementById("threadName");
   const chatEl = document.getElementById("chat");
   const textInput = document.getElementById("textInput");
   const sendBtn = document.getElementById("sendBtn");
-  const charSelect = document.getElementById("charSelect");
   const modeToggle = document.getElementById("modeToggle");
   const statusText = document.getElementById("statusText");
   const affinityText = document.getElementById("affinityText");
@@ -377,7 +317,6 @@ Emotional priority: if the user is venting, stressed, upset, or dealing with a r
   const removeMediaBtn = document.getElementById("removeMedia");
 
   const settingsModal = document.getElementById("settingsModal");
-  const settingsBtn = document.getElementById("settingsBtn");
   const closeSettings = document.getElementById("closeSettings");
   const saveSettings = document.getElementById("saveSettings");
   const resetChatBtn = document.getElementById("resetChatBtn");
@@ -387,28 +326,23 @@ Emotional priority: if the user is venting, stressed, upset, or dealing with a r
   const debounceInput = document.getElementById("debounceInput");
   const proactiveInput = document.getElementById("proactiveInput");
 
-  function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }
+  function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
   function formatTime(ts) {
-    return new Date(ts).toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "Europe/Rome"
-    });
+    return new Date(ts).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
+  }
+
+  function autoResizeInput() {
+    textInput.style.height = "auto";
+    const nextHeight = Math.min(textInput.scrollHeight, 140);
+    textInput.style.height = `${Math.max(nextHeight, 40)}px`;
   }
 
   function getNowContext(charKey) {
     const now = new Date();
     const nowStr = now.toLocaleString("en-US", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "Europe/Rome"
+      weekday: "long", day: "numeric", month: "long", year: "numeric",
+      hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome"
     });
     const lastTs = state.lastInteraction[charKey] || now.getTime();
     const diffMin = Math.floor((now.getTime() - lastTs) / 60000);
@@ -416,7 +350,6 @@ Emotional priority: if the user is venting, stressed, upset, or dealing with a r
     if (diffMin >= 1440) elapsed = `${Math.floor(diffMin / 1440)} days ago`;
     else if (diffMin >= 60) elapsed = `${Math.floor(diffMin / 60)} hours ago`;
     else if (diffMin >= 5) elapsed = `${diffMin} minutes ago`;
-
     return `[Real-world context: it is ${nowStr} (Europe/Rome). Last message in this thread: ${elapsed}. Match greetings, plans, and reactions to the real time of day.]`;
   }
 
@@ -424,20 +357,14 @@ Emotional priority: if the user is venting, stressed, upset, or dealing with a r
     const c = CHARACTERS[charKey];
     const aff = Math.min(10, Math.round(state.affinity[charKey] || 1));
     const modeRule = state.mode === "live"
-      ? `CURRENT MODE: *in-person conversation*. You are physically in the same room. Open with "*in-person conversation*" only when transitioning into an in-person scene; use brief actions in asterisks (glances, gestures, proximity) and natural spoken pacing.`
+      ? `CURRENT MODE: *in-person conversation*. You are physically in the same room. Open with "*in-person conversation*" only when transitioning into an in-person scene; use brief actions in asterisks and natural spoken pacing.`
       : `CURRENT MODE: CHAT (text messages). Keep replies concise and natural like texts. Do NOT use physical actions in asterisks.`;
-
-    return `${c.basePrompt}
-
-${getNowContext(charKey)}
-Current affinity level: ${aff}/10.
-${modeRule}
-Media rule: if the user sends a photo or short video (e.g. an outfit), react directly in character.`;
+    return `${c.basePrompt}\n\n${getNowContext(charKey)}\nCurrent affinity level: ${aff}/10.\n${modeRule}\nMedia rule: if the user sends a photo or short video (e.g. an outfit), react directly in character.`;
   }
 
   function notifyUser(charKey, text) {
     const name = CHARACTERS[charKey].name;
-    if (document.hidden || charKey !== state.currentChar) {
+    if (document.hidden || state.view !== "chat" || charKey !== state.currentChar) {
       state.unread[charKey] = (state.unread[charKey] || 0) + 1;
       saveState();
       if ("Notification" in window && Notification.permission === "granted") {
@@ -445,16 +372,46 @@ Media rule: if the user sends a photo or short video (e.g. an outfit), react dir
       }
     }
     const totalUnread = Object.values(state.unread || {}).reduce((a, b) => a + b, 0);
-    document.title = totalUnread > 0 ? `(${totalUnread}) AI Chat` : "AI Chat";
+    document.title = totalUnread > 0 ? `(${totalUnread}) Chats` : "Chats";
   }
 
-  function render() {
-    const cur = state.currentChar;
-    state.unread[cur] = 0;
-    document.title = "AI Chat";
-    saveState();
+  function renderList() {
+    chatListEl.innerHTML = "";
+    for (const key of Object.keys(CHARACTERS)) {
+      const c = CHARACTERS[key];
+      const msgs = state.chats[key] || [];
+      const last = msgs[msgs.length - 1];
+      const unread = state.unread[key] || 0;
 
-    charSelect.value = cur;
+      const row = document.createElement("div");
+      row.className = "chat-row";
+      row.innerHTML = `
+        <div class="avatar">${c.initials}</div>
+        <div class="row-main">
+          <div class="row-top">
+            <span class="row-name">${c.name}</span>
+            <span class="row-time">${last ? formatTime(last.ts) : ""}</span>
+          </div>
+          <div class="row-bottom">
+            <span class="row-preview">${last ? (last.text || (last.isVideo ? "Video" : "Photo")) : "No messages yet"}</span>
+            ${unread > 0 ? `<span class="badge">${unread}</span>` : ""}
+          </div>
+        </div>
+      `;
+      row.addEventListener("click", () => {
+        state.currentChar = key;
+        state.view = "chat";
+        state.unread[key] = 0;
+        saveState();
+        render();
+      });
+      chatListEl.appendChild(row);
+    }
+  }
+
+  function renderThread() {
+    const cur = state.currentChar;
+    threadNameEl.textContent = CHARACTERS[cur].name;
     const isLive = state.mode === "live";
     modeToggle.textContent = isLive ? "IN PERSON" : "CHAT";
     modeToggle.classList.toggle("live", isLive);
@@ -485,6 +442,22 @@ Media rule: if the user sends a photo or short video (e.g. an outfit), react dir
       chatEl.appendChild(div);
     }
     chatEl.scrollTop = chatEl.scrollHeight;
+  }
+
+  function render() {
+    if (state.view === "chat") {
+      state.unread[state.currentChar] = 0;
+      listView.classList.remove("active");
+      chatView.classList.add("active");
+      renderThread();
+    } else {
+      chatView.classList.remove("active");
+      listView.classList.add("active");
+      renderList();
+    }
+    const totalUnread = Object.values(state.unread || {}).reduce((a, b) => a + b, 0);
+    document.title = totalUnread > 0 ? `(${totalUnread}) Chats` : "Chats";
+    saveState();
   }
 
   function compressImage(file, maxSide = 1024) {
@@ -519,12 +492,7 @@ Media rule: if the user sends a photo or short video (e.g. an outfit), react dir
     } else if (file.type.startsWith("video/")) {
       const reader = new FileReader();
       pendingMedia = await new Promise((res) => {
-        reader.onload = (ev) => res({
-          mimeType: file.type,
-          data: ev.target.result.split(",")[1],
-          previewUrl: ev.target.result,
-          isVideo: true
-        });
+        reader.onload = (ev) => res({ mimeType: file.type, data: ev.target.result.split(",")[1], previewUrl: ev.target.result, isVideo: true });
         reader.readAsDataURL(file);
       });
     }
@@ -536,47 +504,33 @@ Media rule: if the user sends a photo or short video (e.g. an outfit), react dir
     fileInput.value = "";
   });
 
-  removeMediaBtn.addEventListener("click", () => {
-    pendingMedia = null;
-    mediaPreview.style.display = "none";
-  });
+  removeMediaBtn.addEventListener("click", () => { pendingMedia = null; mediaPreview.style.display = "none"; });
 
   function enqueueUserMessage() {
     const text = textInput.value.trim();
     if (!text && !pendingMedia) return;
-
     const charKey = state.currentChar;
     const msgObj = {
-      role: "user",
-      text,
-      mode: state.mode,
-      ts: Date.now(),
+      role: "user", text, mode: state.mode, ts: Date.now(),
       mediaUrl: pendingMedia ? pendingMedia.previewUrl : null,
       isVideo: pendingMedia ? pendingMedia.isVideo : false,
       inlineData: pendingMedia ? { mimeType: pendingMedia.mimeType, data: pendingMedia.data } : null
     };
-
     state.chats[charKey].push(msgObj);
     state.lastInteraction[charKey] = Date.now();
     state.affinity[charKey] = Math.min(10, (state.affinity[charKey] || 1) + 0.35);
     pendingQueue.push(msgObj);
-
     textInput.value = "";
+    autoResizeInput();
     pendingMedia = null;
     mediaPreview.style.display = "none";
-    saveState();
-    render();
-
+    saveState(); render();
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => flushQueueAndReply(charKey), (state.debounceSec || 4) * 1000);
   }
 
   async function callGemini(charKey, extraUserInstruction = null) {
-    if (!state.apiKey) {
-      alert("Add your Gemini API Key in Settings ⚙️ first.");
-      return null;
-    }
-
+    if (!state.apiKey) { alert("Add your Gemini API Key in Settings ⚙️ first."); return null; }
     const history = (state.chats[charKey] || []).slice(-20);
     const contents = history.map((m) => {
       const parts = [];
@@ -585,11 +539,7 @@ Media rule: if the user sends a photo or short video (e.g. an outfit), react dir
       if (parts.length === 0) parts.push({ text: "[media]" });
       return { role: m.role === "user" ? "user" : "model", parts };
     });
-
-    if (extraUserInstruction) {
-      contents.push({ role: "user", parts: [{ text: extraUserInstruction }] });
-    }
-
+    if (extraUserInstruction) contents.push({ role: "user", parts: [{ text: extraUserInstruction }] });
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${state.model || "gemini-2.0-flash"}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
     const body = {
       systemInstruction: { parts: [{ text: buildSystemPrompt(charKey) }] },
@@ -602,13 +552,7 @@ Media rule: if the user sends a photo or short video (e.g. an outfit), react dir
       ],
       generationConfig: { temperature: 0.85 }
     };
-
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    });
-
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!res.ok) return "API error — check your key or model in Settings ⚙️";
     const data = await res.json();
     return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "...";
@@ -616,78 +560,59 @@ Media rule: if the user sends a photo or short video (e.g. an outfit), react dir
 
   async function flushQueueAndReply(charKey) {
     if (isWaitingReply || pendingQueue.length === 0) return;
-    pendingQueue = [];
-    isWaitingReply = true;
-
+    pendingQueue = []; isWaitingReply = true;
     const typingDiv = document.createElement("div");
     typingDiv.className = "typing";
     typingDiv.textContent = `${CHARACTERS[charKey].name} is typing...`;
-    chatEl.appendChild(typingDiv);
-    chatEl.scrollTop = chatEl.scrollHeight;
-
+    if (state.view === "chat" && state.currentChar === charKey) {
+      chatEl.appendChild(typingDiv); chatEl.scrollTop = chatEl.scrollHeight;
+    }
     try {
       const reply = await callGemini(charKey);
       typingDiv.remove();
       if (reply) {
         state.chats[charKey].push({ role: "model", text: reply, mode: state.mode, ts: Date.now() });
         state.lastInteraction[charKey] = Date.now();
-        saveState();
-        render();
-        notifyUser(charKey, reply);
+        saveState(); render(); notifyUser(charKey, reply);
       }
-    } finally {
-      isWaitingReply = false;
-    }
+    } finally { isWaitingReply = false; }
   }
 
   setInterval(async () => {
     if (isWaitingReply || pendingQueue.length > 0 || !state.apiKey) return;
     const charKey = state.currentChar;
-    const lastTs = state.lastInteraction[charKey] || Date.now();
-    const idleMin = (Date.now() - lastTs) / 60000;
+    const idleMin = (Date.now() - (state.lastInteraction[charKey] || Date.now())) / 60000;
     if (idleMin >= (state.proactiveMin || 35)) {
       isWaitingReply = true;
       try {
-        const reply = await callGemini(
-          charKey,
-          `[System note: the user has been idle for ${Math.round(idleMin)} minutes. Send a brief, in-character check-in matching the current time of day. Do not initiate flirty banter if the recent thread was a vent.]`
-        );
+        const reply = await callGemini(charKey, `[System note: the user has been idle for ${Math.round(idleMin)} minutes. Send a brief, in-character check-in matching the current time of day. Do not initiate flirty banter if the recent thread was a vent.]`);
         if (reply) {
           state.chats[charKey].push({ role: "model", text: reply, mode: "chat", ts: Date.now() });
           state.lastInteraction[charKey] = Date.now();
-          saveState();
-          render();
-          notifyUser(charKey, reply);
+          saveState(); render(); notifyUser(charKey, reply);
         }
-      } finally {
-        isWaitingReply = false;
-      }
+      } finally { isWaitingReply = false; }
     }
   }, 60000);
 
+  backBtn.addEventListener("click", () => { state.view = "list"; render(); });
   sendBtn.addEventListener("click", enqueueUserMessage);
-  textInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      enqueueUserMessage();
-    }
-  });
-
-  charSelect.addEventListener("change", () => { state.currentChar = charSelect.value; saveState(); render(); });
-  modeToggle.addEventListener("click", () => { state.mode = state.mode === "chat" ? "live" : "chat"; saveState(); render(); });
+  textInput.addEventListener("input", autoResizeInput);
+  textInput.addEventListener("focus", autoResizeInput);
+  textInput.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enqueueUserMessage(); } });
+  modeToggle.addEventListener("click", () => { state.mode = state.mode === "chat" ? "live" : "chat"; render(); });
 
   notifPermBtn.addEventListener("click", async () => {
     if (!("Notification" in window)) return alert("Notifications are not supported in this browser view.");
-    const perm = await Notification.requestPermission();
-    alert(`Notification permission: ${perm}`);
+    alert(`Notification permission: ${await Notification.requestPermission()}`);
   });
 
-  settingsBtn.addEventListener("click", () => {
-    apiKeyInput.value = state.apiKey;
-    modelInput.value = state.model;
-    debounceInput.value = state.debounceSec;
-    proactiveInput.value = state.proactiveMin;
-    settingsModal.style.display = "flex";
+  document.querySelectorAll(".settings-trigger").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      apiKeyInput.value = state.apiKey; modelInput.value = state.model;
+      debounceInput.value = state.debounceSec; proactiveInput.value = state.proactiveMin;
+      settingsModal.style.display = "flex";
+    });
   });
 
   closeSettings.addEventListener("click", () => { settingsModal.style.display = "none"; });
@@ -696,8 +621,7 @@ Media rule: if the user sends a photo or short video (e.g. an outfit), react dir
     state.model = modelInput.value.trim() || "gemini-2.0-flash";
     state.debounceSec = Math.max(1, parseInt(debounceInput.value) || 4);
     state.proactiveMin = Math.max(5, parseInt(proactiveInput.value) || 35);
-    saveState();
-    settingsModal.style.display = "none";
+    saveState(); settingsModal.style.display = "none";
   });
 
   resetChatBtn.addEventListener("click", () => {
@@ -705,13 +629,12 @@ Media rule: if the user sends a photo or short video (e.g. an outfit), react dir
       state.chats[state.currentChar] = [];
       state.affinity[state.currentChar] = 1;
       state.unread[state.currentChar] = 0;
-      saveState();
-      render();
-      settingsModal.style.display = "none";
+      render(); settingsModal.style.display = "none";
     }
   });
 
   render();
+  autoResizeInput();
 </script>
 </body>
 </html>
