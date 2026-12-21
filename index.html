@@ -637,7 +637,7 @@ Emotional priority: if the user is venting, stressed, upset, or dealing with a r
 
   async function callGemini(charKey, extraUserInstruction = null) {
     const apiKey = (state.apiKey || "").trim();
-    const model = (state.model || "gemini-2.5-flash").trim();
+    const model = (state.model || "gemini-3.5-flash-lite").trim();
     if (!apiKey) { alert("Add your Gemini API Key in Settings ⚙️ first."); return null; }
 
     const history = (state.chats[charKey] || []).slice(-20);
@@ -660,7 +660,7 @@ Emotional priority: if the user is venting, stressed, upset, or dealing with a r
         { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_ONLY_HIGH" },
         { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" }
       ],
-      generationConfig: { temperature: 0.85 }
+      generationConfig: { temperature: 0.85, maxOutputTokens: 1500 }
     };
 
     try {
@@ -678,7 +678,17 @@ Emotional priority: if the user is venting, stressed, upset, or dealing with a r
         return `API error ${res.status}: ${reason}`;
       }
       const data = await res.json();
-      return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "...";
+      const candidate = data?.candidates?.[0];
+const text = (candidate?.content?.parts || [])
+  .map((p) => p?.text || "")
+  .join("")
+  .trim();
+if (!text) return "...";
+if (candidate?.finishReason === "MAX_TOKENS") {
+  return `${text}…`;
+}
+return text;
+
     } catch (err) {
       return `Network error: ${err?.message || "Failed to reach Gemini API"}`;
     }
