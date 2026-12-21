@@ -262,9 +262,9 @@
   <div class="modal-box">
     <h3>Settings</h3>
     <label>Gemini API Key (Google AI Studio)</label>
-    <input type="password" id="apiKeyInput" placeholder="AIza..." />
+    <input type="password" id="apiKeyInput" placeholder="AQ.Ab... or AIza..." />
     <label>Model</label>
-    <input type="text" id="modelInput" value="gemini-2.0-flash" />
+    <input type="text" id="modelInput" value="gemini-2.5-flash" />
     <label>Double-text debounce (seconds)</label>
     <input type="number" id="debounceInput" min="1" max="15" value="4" />
     <label>Proactive check after idle (minutes)</label>
@@ -313,9 +313,9 @@ Emotional priority: if the user is venting, stressed, upset, or dealing with a r
     }
   };
 
-  const STORAGE_KEY = "ai_chat_app_en_v6";
+  const STORAGE_KEY = "ai_chat_app_en_v7";
   let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
-    apiKey: "", model: "gemini-2.0-flash", debounceSec: 4, proactiveMin: 35,
+    apiKey: "", model: "gemini-2.5-flash", debounceSec: 4, proactiveMin: 35,
     view: "list", currentChar: "natasha", mode: "chat",
     chats: { natasha: [], emily: [], wanda: [] },
     avatars: { natasha: "", emily: "", wanda: "" },
@@ -636,7 +636,10 @@ Emotional priority: if the user is venting, stressed, upset, or dealing with a r
   }
 
   async function callGemini(charKey, extraUserInstruction = null) {
-    if (!state.apiKey) { alert("Add your Gemini API Key in Settings ⚙️ first."); return null; }
+    const apiKey = (state.apiKey || "").trim();
+    const model = (state.model || "gemini-2.5-flash").trim();
+    if (!apiKey) { alert("Add your Gemini API Key in Settings ⚙️ first."); return null; }
+
     const history = (state.chats[charKey] || []).slice(-20);
     const contents = history.map((m) => {
       const parts = [];
@@ -646,7 +649,8 @@ Emotional priority: if the user is venting, stressed, upset, or dealing with a r
       return { role: m.role === "user" ? "user" : "model", parts };
     });
     if (extraUserInstruction) contents.push({ role: "user", parts: [{ text: extraUserInstruction }] });
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${state.model || "gemini-2.0-flash"}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const body = {
       systemInstruction: { parts: [{ text: buildSystemPrompt(charKey) }] },
       contents,
@@ -658,10 +662,26 @@ Emotional priority: if the user is venting, stressed, upset, or dealing with a r
       ],
       generationConfig: { temperature: 0.85 }
     };
-    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    if (!res.ok) return "API error — check your key or model in Settings ⚙️";
-    const data = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "...";
+
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        const reason = errData?.error?.message || res.statusText || "Unknown error";
+        return `API error ${res.status}: ${reason}`;
+      }
+      const data = await res.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "...";
+    } catch (err) {
+      return `Network error: ${err?.message || "Failed to reach Gemini API"}`;
+    }
   }
 
   async function flushQueueAndReply(charKey) {
@@ -725,7 +745,7 @@ Emotional priority: if the user is venting, stressed, upset, or dealing with a r
   closeSettings.addEventListener("click", () => { settingsModal.style.display = "none"; });
   saveSettings.addEventListener("click", () => {
     state.apiKey = apiKeyInput.value.trim();
-    state.model = modelInput.value.trim() || "gemini-2.0-flash";
+    state.model = modelInput.value.trim() || "gemini-2.5-flash";
     state.debounceSec = Math.max(1, parseInt(debounceInput.value) || 4);
     state.proactiveMin = Math.max(5, parseInt(proactiveInput.value) || 35);
     saveState(); settingsModal.style.display = "none";
